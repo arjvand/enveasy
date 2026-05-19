@@ -35,7 +35,7 @@ describe('runUp', () => {
   it('exits 1 with actionable message when enveasy.json is missing', async () => {
     const tmp = await mkdtemp(join(tmpdir(), 'enveasy-up-empty-'))
     vi.spyOn(console, 'log').mockImplementation(() => {})
-    const exitSpy = vi.spyOn(process, 'exit').mockImplementation((code) => {
+    vi.spyOn(process, 'exit').mockImplementation((code) => {
       throw new Error(`exit(${code})`)
     })
     try {
