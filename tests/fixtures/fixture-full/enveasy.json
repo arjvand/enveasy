@@ -1,0 +1,10 @@
+{
+  "runtime": { "node": "22.x" },
+  "packageManager": "pnpm",
+  "env": ["DATABASE_URL", "STRIPE_SECRET_KEY"],
+  "commands": {
+    "install": "pnpm install",
+    "dev": "pnpm dev"
+  },
+  "notes": []
+}
