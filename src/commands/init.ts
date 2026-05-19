@@ -4,6 +4,10 @@ import * as readline from 'readline'
 import { detectNode } from '../detectors/node.js'
 import { detectPackageManager } from '../detectors/packageManager.js'
 import { detectEnv } from '../detectors/env.js'
+import { detectTypeScript } from '../detectors/typescript.js'
+import { detectBuildTool } from '../detectors/buildTool.js'
+import { detectTestFramework } from '../detectors/testFramework.js'
+import { detectDatabase } from '../detectors/database.js'
 import { header, ok, info, summary } from '../output.js'
 
 export type EnvEasyConfig = {
@@ -17,6 +21,10 @@ export type EnvEasyConfig = {
     test?: string
   }
   notes: string[]
+  typescript?: boolean
+  buildTool?: string
+  testFramework?: string
+  database?: string
 }
 
 function installCommand(pm: string): string {
@@ -46,20 +54,39 @@ async function confirm(question: string): Promise<boolean> {
   })
 }
 
+function printDetected(label: string, value: string, source: 'config-file' | 'package.json'): void {
+  const note = source === 'config-file' ? '[config-file]' : '[package.json]'
+  if (source === 'config-file') {
+    ok(label, value, note)
+  } else {
+    info(label, value, note)
+  }
+}
+
 export async function runInit(options: { force?: boolean; cwd?: string } = {}): Promise<void> {
   const cwd = options.cwd ?? process.cwd()
   const configPath = join(cwd, 'enveasy.json')
 
   header('init')
 
-  const [nodeResult, pmResult, envResult] = await Promise.all([
+  const [nodeResult, pmResult, envResult, tsResult, buildToolResult, testFrameworkResult, databaseResult] = await Promise.all([
     detectNode(cwd),
     detectPackageManager(cwd),
     detectEnv(cwd),
+    detectTypeScript(cwd),
+    detectBuildTool(cwd),
+    detectTestFramework(cwd),
+    detectDatabase(cwd),
   ])
 
   const nodeVersion = nodeResult?.value ?? 'lts'
   const pm = pmResult.value
+
+  const setupCommand = databaseResult.value === 'prisma'
+    ? `${pm} prisma migrate dev`
+    : databaseResult.value === 'drizzle'
+      ? `${pm} drizzle-kit migrate`
+      : undefined
 
   const config: EnvEasyConfig = {
     runtime: { node: nodeVersion },
@@ -67,9 +94,14 @@ export async function runInit(options: { force?: boolean; cwd?: string } = {}): 
     env: envResult.keys,
     commands: {
       install: installCommand(pm),
+      ...(setupCommand ? { setup: setupCommand } : {}),
       dev: devCommand(pm),
     },
     notes: [],
+    ...(tsResult.value ? { typescript: true } : {}),
+    ...(buildToolResult.value ? { buildTool: buildToolResult.value } : {}),
+    ...(testFrameworkResult.value ? { testFramework: testFrameworkResult.value } : {}),
+    ...(databaseResult.value ? { database: databaseResult.value } : {}),
   }
 
   if (nodeResult) {
@@ -96,6 +128,26 @@ export async function runInit(options: { force?: boolean; cwd?: string } = {}): 
 
   info('commands.install', config.commands.install, '[inferred]')
   info('commands.dev', config.commands.dev ?? '', '[inferred]')
+
+  if (setupCommand) {
+    info('commands.setup', setupCommand, '[inferred from database]')
+  }
+
+  if (tsResult.value) {
+    ok('typescript', 'yes', '[tsconfig.json]')
+  }
+
+  if (buildToolResult.value && buildToolResult.source) {
+    printDetected('buildTool', buildToolResult.value, buildToolResult.source)
+  }
+
+  if (testFrameworkResult.value && testFrameworkResult.source) {
+    printDetected('testFramework', testFrameworkResult.value, testFrameworkResult.source)
+  }
+
+  if (databaseResult.value && databaseResult.source) {
+    printDetected('database', databaseResult.value, databaseResult.source)
+  }
 
   if (await fileExists(configPath)) {
     if (!options.force) {

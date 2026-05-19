@@ -23,6 +23,10 @@ Detection must be deterministic and safe. The tool infers:
 - Node version from `engines.node` in `package.json`, `.nvmrc`, or `.node-version`
 - Package manager from lockfiles (`package-lock.json` → npm, `yarn.lock` → yarn, `pnpm-lock.yaml` → pnpm)
 - Required env vars from `.env.example`, `.env`, or project config
+- TypeScript from `tsconfig.json`
+- Build tool from config files then `devDependencies` (`vite`, `webpack`, `next`)
+- Test framework from config files then `devDependencies` (`vitest`, `jest`, `mocha`)
+- Database/ORM from config files then dependencies (`prisma`, `drizzle`, `sequelize`)
 
 Show inferred vs. explicitly declared values separately; always allow user override.
 
@@ -39,7 +43,11 @@ Show inferred vs. explicitly declared values separately; always allow user overr
     "dev": "pnpm dev",
     "test": "pnpm test"
   },
-  "notes": ["Requires PostgreSQL locally"]
+  "notes": ["Requires PostgreSQL locally"],
+  "typescript": true,
+  "buildTool": "vite",
+  "testFramework": "vitest",
+  "database": "prisma"
 }
 ```
 
@@ -82,9 +90,16 @@ src/
     node.ts                 reads engines.node → .nvmrc → .node-version
     packageManager.ts       reads lockfiles to infer pm
     env.ts                  reads .env.example / .env (keys only, never values)
+    typescript.ts           detects tsconfig.json
+    buildTool.ts            detects vite/webpack/next from config files or devDeps
+    testFramework.ts        detects vitest/jest/mocha from config files or devDeps
+    database.ts             detects prisma/drizzle/sequelize from config files or deps
   commands/
     init.ts                 writes enveasy.json
     doctor.ts               validates node version, pm binary, env vars
+  helpers/
+    prompt.ts               readline confirm/promptValue helpers
+    spawn.ts                spawns child processes with inherited stdio
 tests/
   fixtures/                 static fixture dirs (never write to these)
   commands/                 integration tests (write to mkdtemp copies)
@@ -93,16 +108,18 @@ tests/
 
 ## Implementation Status
 
-- **Phase 1 (complete):** `init` + `doctor` commands, all detectors, 16/16 tests passing
-- **Phase 2 (next):** `up` command, interactive env prompts, better error messages
-
-`up` command is not yet implemented — do not add it until Phase 2.
+- **Phase 1 (complete):** `init` + `doctor` commands, core detectors
+- **Phase 2 (complete):** `up` command, interactive env prompts, dev server
+- **Phase 3 (complete):** 4 new detectors, PM install hints, conflicting lockfile warning, 35/35 tests passing
 
 ## Gotchas
 
 - **Test fixture writes:** Always copy fixtures to a `mkdtemp` temp dir before writing. Vitest runs workers in parallel and shared fixture writes cause race conditions.
 - **`nodeVersionMatches`:** Handles `>=`, `^`, `~`, `X.x`, bare major, and exact versions — check this function before adding new semver logic.
 - **PATH in shell:** `npm run build` / `npm run dev` may fail in the shell tool; call `node_modules/.bin/tsup` directly.
+- **Mocking `execFile`:** `vi.spyOn(childProcess, 'execFile')` throws "Cannot redefine property". Use `vi.mock('child_process', async (importOriginal) => ...)` instead.
+- **IDE diagnostics on fixtures:** Fixture files under `tests/fixtures/` trigger false IDE type errors (e.g., missing `vite` module). These are harmless — `tsconfig.json` excludes `tests/` so `npm run typecheck` is the source of truth.
+- **Detector pattern:** Each detector has local `exists`/`readText` helpers — intentionally not shared. Detector tests are read-only so they use fixture paths directly (no mkdtemp needed).
 
 ## Architecture Decisions (resolved)
 

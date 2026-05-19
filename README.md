@@ -35,6 +35,10 @@ Auto-detects:
 - **Node version** — from `engines.node` in `package.json`, `.nvmrc`, or `.node-version`
 - **Package manager** — from lockfile (`pnpm-lock.yaml`, `yarn.lock`, `package-lock.json`)
 - **Required env vars** — key names from `.env.example` or `.env` (never reads values)
+- **TypeScript** — presence of `tsconfig.json`
+- **Build tool** — from config file or `devDependencies` (`vite`, `webpack`, `next`)
+- **Test framework** — from config file or `devDependencies` (`vitest`, `jest`, `mocha`)
+- **Database / ORM** — from config file or dependencies (`prisma`, `drizzle`, `sequelize`)
 
 ```
 EnvEasy › init
@@ -56,8 +60,10 @@ Validates your local environment against `enveasy.json`.
 
 Checks:
 - Node version matches requirement (supports `>=`, `^`, `~`, `X.x`, exact)
-- Package manager binary is available on PATH
+- Package manager binary is available on PATH — shows install hint if missing
 - All required env vars are present in `.env`
+- Warns if multiple lockfiles are found (e.g., both `yarn.lock` and `package-lock.json`)
+- Reports detected project info (TypeScript, build tool, test framework, database)
 
 ```
 EnvEasy › doctor
@@ -119,7 +125,11 @@ Human-readable, version-controlled. Commit it alongside your code.
     "dev": "pnpm run dev",
     "test": "pnpm test"
   },
-  "notes": ["Requires PostgreSQL running locally"]
+  "notes": ["Requires PostgreSQL running locally"],
+  "typescript": true,
+  "buildTool": "vite",
+  "testFramework": "vitest",
+  "database": "prisma"
 }
 ```
 
@@ -165,7 +175,7 @@ Tests use isolated fixture directories — no shared state between test runs.
 |---|---|---|
 | **Phase 1** | ✅ Done | `init`, `doctor`, Node/lockfile/env detection |
 | **Phase 2** | ✅ Done | `up` command, interactive env prompts, foreground dev server |
-| **Phase 3** | Planned | Broader detection, package manager hints, docs |
+| **Phase 3** | ✅ Done | Broader detection, package manager hints, docs |
 | **Phase 4** | Future | Multi-language, integrations, team workflows |
 
 ---
