@@ -59,9 +59,54 @@ This file is human-readable and version-controlled. Never overwrite existing `.e
 - Output style: concise, grouped by phase, show exactly what was detected vs. inferred
 - Users can preview actions before changes are made
 
-## Open Architecture Decisions (unresolved in PRD)
+## Commands
 
-- Whether EnvEasy manages Node versions directly (nvm/fnm integration) or only warns
-- Whether config uses strict JSON or JSONC (with comments)
-- Whether env prompts write only to `.env` or support multiple env files
-- Whether `up` auto-runs detected migrations/seed scripts
+```bash
+npm run build          # bundle with tsup → dist/
+npm run dev            # tsup --watch (incremental)
+npm test               # vitest run (all tests)
+npm run typecheck      # tsc --noEmit
+```
+
+**Build gotcha:** `npm run build` fails in Claude's shell tool due to PATH lookup. Use `node_modules/.bin/tsup` directly instead.
+
+## Architecture
+
+Layered: detectors → commands → output
+
+```
+src/
+  index.ts                  CLI entry (Commander.js)
+  output.ts                 ANSI print helpers
+  detectors/
+    node.ts                 reads engines.node → .nvmrc → .node-version
+    packageManager.ts       reads lockfiles to infer pm
+    env.ts                  reads .env.example / .env (keys only, never values)
+  commands/
+    init.ts                 writes enveasy.json
+    doctor.ts               validates node version, pm binary, env vars
+tests/
+  fixtures/                 static fixture dirs (never write to these)
+  commands/                 integration tests (write to mkdtemp copies)
+  detectors/                unit tests
+```
+
+## Implementation Status
+
+- **Phase 1 (complete):** `init` + `doctor` commands, all detectors, 16/16 tests passing
+- **Phase 2 (next):** `up` command, interactive env prompts, better error messages
+
+`up` command is not yet implemented — do not add it until Phase 2.
+
+## Gotchas
+
+- **Test fixture writes:** Always copy fixtures to a `mkdtemp` temp dir before writing. Vitest runs workers in parallel and shared fixture writes cause race conditions.
+- **`nodeVersionMatches`:** Handles `>=`, `^`, `~`, `X.x`, bare major, and exact versions — check this function before adding new semver logic.
+- **PATH in shell:** `npm run build` / `npm run dev` may fail in the shell tool; call `node_modules/.bin/tsup` directly.
+
+## Architecture Decisions (resolved)
+
+- Node version: warn-only (no auto-switch, no nvm/fnm integration)
+- Config format: strict JSON (not JSONC)
+- Env writes: single `.env` file only
+- Migration/seed auto-run: deferred to Phase 2 decision
