@@ -1,0 +1,12 @@
+{
+  "name": "fixture-full-ts",
+  "version": "1.0.0",
+  "engines": {
+    "node": "22.x"
+  },
+  "devDependencies": {
+    "vite": "^5.0.0",
+    "vitest": "^1.0.0",
+    "prisma": "^5.0.0"
+  }
+}
