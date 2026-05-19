@@ -29,7 +29,7 @@ async function makeTmpDir(fixture: string): Promise<string> {
 
 describe('runUp', () => {
   afterEach(() => {
-    vi.restoreAllMocks()
+    vi.clearAllMocks()
   })
 
   it('exits 1 with actionable message when enveasy.json is missing', async () => {
