@@ -81,7 +81,7 @@ describe('runUp', () => {
       await writeFile(join(tmp, '.env'), 'DATABASE_URL=x\nSTRIPE_SECRET_KEY=x\n')
       await runUp({ cwd: tmp })
       const calls = vi.mocked(spawnCommand).mock.calls.map((c) => c[0])
-      expect(calls.every((cmd) => !cmd.includes('migrate'))).toBe(true)
+      expect(calls).toEqual(['pnpm install', 'pnpm dev'])
     } finally {
       await rm(tmp, { recursive: true, force: true })
     }
