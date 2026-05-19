@@ -68,4 +68,22 @@ describe('runInit', () => {
       await rm(tmp, { recursive: true, force: true })
     }
   })
+
+  it('writes new Phase 3 fields from fixture-full-ts', async () => {
+    const tmp = await makeTmpDir('fixture-full-ts')
+    try {
+      vi.spyOn(console, 'log').mockImplementation(() => {})
+      await runInit({ force: true, cwd: tmp })
+
+      const written = await readFile(join(tmp, 'enveasy.json'), 'utf8')
+      const config = JSON.parse(written) as EnvEasyConfig
+      expect(config.typescript).toBe(true)
+      expect(config.buildTool).toBe('vite')
+      expect(config.testFramework).toBe('vitest')
+      expect(config.database).toBe('prisma')
+      expect(config.commands.setup).toBe('pnpm prisma migrate dev')
+    } finally {
+      await rm(tmp, { recursive: true, force: true })
+    }
+  })
 })
