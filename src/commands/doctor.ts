@@ -2,7 +2,7 @@ import { readFile, access } from 'fs/promises'
 import { join } from 'path'
 import { execFile } from 'child_process'
 import { promisify } from 'util'
-import { header, ok, fail, blank, summary } from '../output.js'
+import { header, ok, fail, warn, blank, summary } from '../output.js'
 import type { EnvEasyConfig } from './init.js'
 
 const execFileAsync = promisify(execFile)
@@ -144,6 +144,16 @@ export async function runDoctor(options: { cwd?: string } = {}): Promise<void> {
 
   blank()
 
+  // Conflicting lockfiles check
+  const lockfiles = ['package-lock.json', 'yarn.lock', 'pnpm-lock.yaml']
+  const presentLockfiles = await Promise.all(lockfiles.map((lf) => fileExists(join(cwd, lf))))
+  const lockfileCount = presentLockfiles.filter(Boolean).length
+  if (lockfileCount > 1) {
+    console.log('  Lockfiles')
+    warn(`multiple lockfiles found — remove all but ${config.packageManager}'s lockfile`)
+    blank()
+  }
+
   // Package manager check
   console.log('  Package manager')
   const pm = config.packageManager
@@ -152,6 +162,13 @@ export async function runDoctor(options: { cwd?: string } = {}): Promise<void> {
     ok(`${pm} found`)
   } else {
     fail(`${pm} not found on PATH`)
+    const pmHints: Record<string, string> = {
+      npm: 'install Node.js from nodejs.org (npm is included)',
+      yarn: 'install with: corepack enable yarn',
+      pnpm: 'install with: corepack enable pnpm',
+    }
+    const hint = pmHints[pm] ?? `install ${pm}`
+    console.log('     → ' + hint)
     issues++
   }
 
@@ -177,6 +194,39 @@ export async function runDoctor(options: { cwd?: string } = {}): Promise<void> {
         fail(key, undefined, 'missing from .env')
         issues++
       }
+    }
+  }
+
+  // Project info check
+  const hasProjectInfo =
+    config.typescript != null ||
+    config.buildTool != null ||
+    config.testFramework != null ||
+    config.database != null
+
+  if (hasProjectInfo) {
+    blank()
+    console.log('  Project')
+
+    if (config.typescript != null) {
+      const tsconfigExists = await fileExists(join(cwd, 'tsconfig.json'))
+      if (tsconfigExists) {
+        ok('typescript', 'yes')
+      } else {
+        warn('typescript', 'tsconfig.json missing')
+      }
+    }
+
+    if (config.buildTool != null) {
+      ok('buildTool', config.buildTool)
+    }
+
+    if (config.testFramework != null) {
+      ok('testFramework', config.testFramework)
+    }
+
+    if (config.database != null) {
+      ok('database', config.database)
     }
   }
 
