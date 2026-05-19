@@ -150,7 +150,7 @@ export async function runDoctor(options: { cwd?: string } = {}): Promise<void> {
   const lockfileCount = presentLockfiles.filter(Boolean).length
   if (lockfileCount > 1) {
     console.log('  Lockfiles')
-    warn(`multiple lockfiles found — remove all but ${config.packageManager}'s lockfile`)
+    warn('lockfiles', 'multiple found', `remove all but ${config.packageManager}'s lockfile`)
     blank()
   }
 
@@ -208,7 +208,7 @@ export async function runDoctor(options: { cwd?: string } = {}): Promise<void> {
     blank()
     console.log('  Project')
 
-    if (config.typescript != null) {
+    if (config.typescript === true) {
       const tsconfigExists = await fileExists(join(cwd, 'tsconfig.json'))
       if (tsconfigExists) {
         ok('typescript', 'yes')
