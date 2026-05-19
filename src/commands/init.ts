@@ -4,6 +4,10 @@ import * as readline from 'readline'
 import { detectNode } from '../detectors/node.js'
 import { detectPackageManager } from '../detectors/packageManager.js'
 import { detectEnv } from '../detectors/env.js'
+import { detectTypeScript } from '../detectors/typescript.js'
+import { detectBuildTool } from '../detectors/buildTool.js'
+import { detectTestFramework } from '../detectors/testFramework.js'
+import { detectDatabase } from '../detectors/database.js'
 import { header, ok, info, summary } from '../output.js'
 
 export type EnvEasyConfig = {
@@ -17,6 +21,10 @@ export type EnvEasyConfig = {
     test?: string
   }
   notes: string[]
+  typescript?: boolean
+  buildTool?: string
+  testFramework?: string
+  database?: string
 }
 
 function installCommand(pm: string): string {
@@ -52,14 +60,24 @@ export async function runInit(options: { force?: boolean; cwd?: string } = {}): 
 
   header('init')
 
-  const [nodeResult, pmResult, envResult] = await Promise.all([
+  const [nodeResult, pmResult, envResult, tsResult, buildToolResult, testFrameworkResult, databaseResult] = await Promise.all([
     detectNode(cwd),
     detectPackageManager(cwd),
     detectEnv(cwd),
+    detectTypeScript(cwd),
+    detectBuildTool(cwd),
+    detectTestFramework(cwd),
+    detectDatabase(cwd),
   ])
 
   const nodeVersion = nodeResult?.value ?? 'lts'
   const pm = pmResult.value
+
+  const setupCommand = databaseResult.value === 'prisma'
+    ? `${pm} prisma migrate dev`
+    : databaseResult.value === 'drizzle'
+      ? `${pm} drizzle-kit migrate`
+      : undefined
 
   const config: EnvEasyConfig = {
     runtime: { node: nodeVersion },
@@ -67,9 +85,14 @@ export async function runInit(options: { force?: boolean; cwd?: string } = {}): 
     env: envResult.keys,
     commands: {
       install: installCommand(pm),
+      ...(setupCommand ? { setup: setupCommand } : {}),
       dev: devCommand(pm),
     },
     notes: [],
+    ...(tsResult.value ? { typescript: true } : {}),
+    ...(buildToolResult.value ? { buildTool: buildToolResult.value } : {}),
+    ...(testFrameworkResult.value ? { testFramework: testFrameworkResult.value } : {}),
+    ...(databaseResult.value ? { database: databaseResult.value } : {}),
   }
 
   if (nodeResult) {
@@ -96,6 +119,43 @@ export async function runInit(options: { force?: boolean; cwd?: string } = {}): 
 
   info('commands.install', config.commands.install, '[inferred]')
   info('commands.dev', config.commands.dev ?? '', '[inferred]')
+
+  if (tsResult.value) {
+    ok('typescript', 'yes', '[tsconfig.json]')
+  }
+
+  if (buildToolResult.value) {
+    const buildToolNote = buildToolResult.source === 'config-file'
+      ? `[config-file]`
+      : '[package.json]'
+    if (buildToolResult.source === 'config-file') {
+      ok('buildTool', buildToolResult.value, buildToolNote)
+    } else {
+      info('buildTool', buildToolResult.value, buildToolNote)
+    }
+  }
+
+  if (testFrameworkResult.value) {
+    const testNote = testFrameworkResult.source === 'config-file'
+      ? `[config-file]`
+      : '[package.json]'
+    if (testFrameworkResult.source === 'config-file') {
+      ok('testFramework', testFrameworkResult.value, testNote)
+    } else {
+      info('testFramework', testFrameworkResult.value, testNote)
+    }
+  }
+
+  if (databaseResult.value) {
+    const dbNote = databaseResult.source === 'config-file'
+      ? `[config-file]`
+      : '[package.json]'
+    if (databaseResult.source === 'config-file') {
+      ok('database', databaseResult.value, dbNote)
+    } else {
+      info('database', databaseResult.value, dbNote)
+    }
+  }
 
   if (await fileExists(configPath)) {
     if (!options.force) {
