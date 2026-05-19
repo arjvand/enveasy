@@ -45,3 +45,8 @@ export function blank(): void {
 export function summary(message: string): void {
   console.log(`\n  ${message}\n`)
 }
+
+export function phase(label: string): void {
+  blank()
+  console.log(c.bold(`  ── ${label}`))
+}

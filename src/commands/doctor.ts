@@ -26,7 +26,7 @@ async function commandExists(cmd: string): Promise<boolean> {
   }
 }
 
-function parseEnvKeys(content: string): Set<string> {
+export function parseEnvKeys(content: string): Set<string> {
   return new Set(
     content
       .split('\n')
@@ -37,13 +37,13 @@ function parseEnvKeys(content: string): Set<string> {
   )
 }
 
-function detectVersionManager(): 'nvm' | 'fnm' | null {
+export function detectVersionManager(): 'nvm' | 'fnm' | null {
   if (process.env['NVM_DIR']) return 'nvm'
   if (process.env['FNM_DIR'] || process.env['FNM_VERSION_FILE_STRATEGY']) return 'fnm'
   return null
 }
 
-function semverMajor(version: string): string {
+export function semverMajor(version: string): string {
   return version.replace(/^v/, '').split('.')[0] ?? version
 }
 
@@ -59,7 +59,7 @@ function compareVersions(a: [number, number, number], b: [number, number, number
   return 0
 }
 
-function nodeVersionMatches(required: string, actual: string): boolean {
+export function nodeVersionMatches(required: string, actual: string): boolean {
   const act = actual.replace(/^v/, '').trim()
 
   // >=X, >=X.Y.Z
