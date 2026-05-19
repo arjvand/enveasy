@@ -7,7 +7,7 @@ EnvEasy detects your project's setup requirements, validates your environment, a
 ```
 npx enveasy init    # scan project → generate enveasy.json
 npx enveasy doctor  # validate local environment
-npx enveasy up      # full setup: validate → install → prompt env vars → start (coming soon)
+npx enveasy up      # full setup: validate → install → prompt env vars → start
 ```
 
 ---
@@ -78,6 +78,30 @@ EnvEasy › doctor
 
 Exits with code `1` if any checks fail — works in CI.
 
+### `enveasy up`
+
+Full setup flow in one command: validate config → warn on Node version mismatch → install dependencies → prompt for missing env vars → run setup command → start dev server.
+
+Shows a preview of every step before doing anything:
+
+```
+EnvEasy › up
+
+  What will happen:
+   1  →  Check Node version        22.x ✓
+   2  →  Install dependencies      pnpm install
+   3  →  Prompt env vars           2 missing: DATABASE_URL, STRIPE_SECRET_KEY
+   4  →  Run setup                 pnpm prisma migrate dev
+   5  →  Start dev server          pnpm run dev
+
+  Proceed? [Y/n]
+```
+
+- **Node version mismatch** — warns with a `nvm use` / `fnm use` hint, never blocks
+- **Missing env vars** — prompts for each one inline, appends to `.env` (never overwrites existing values)
+- **Setup command** — runs `commands.setup` if defined (e.g. migrations)
+- **Dev server** — streams output to your terminal; Ctrl+C exits cleanly
+
 ---
 
 ## `enveasy.json`
@@ -140,7 +164,7 @@ Tests use isolated fixture directories — no shared state between test runs.
 | Phase | Status | Scope |
 |---|---|---|
 | **Phase 1** | ✅ Done | `init`, `doctor`, Node/lockfile/env detection |
-| **Phase 2** | Planned | `up` command, interactive env prompts, config generation |
+| **Phase 2** | ✅ Done | `up` command, interactive env prompts, foreground dev server |
 | **Phase 3** | Planned | Broader detection, package manager hints, docs |
 | **Phase 4** | Future | Multi-language, integrations, team workflows |
 
