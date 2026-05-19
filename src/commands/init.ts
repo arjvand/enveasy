@@ -54,6 +54,15 @@ async function confirm(question: string): Promise<boolean> {
   })
 }
 
+function printDetected(label: string, value: string, source: 'config-file' | 'package.json'): void {
+  const note = source === 'config-file' ? '[config-file]' : '[package.json]'
+  if (source === 'config-file') {
+    ok(label, value, note)
+  } else {
+    info(label, value, note)
+  }
+}
+
 export async function runInit(options: { force?: boolean; cwd?: string } = {}): Promise<void> {
   const cwd = options.cwd ?? process.cwd()
   const configPath = join(cwd, 'enveasy.json')
@@ -120,41 +129,24 @@ export async function runInit(options: { force?: boolean; cwd?: string } = {}): 
   info('commands.install', config.commands.install, '[inferred]')
   info('commands.dev', config.commands.dev ?? '', '[inferred]')
 
+  if (setupCommand) {
+    info('commands.setup', setupCommand, '[inferred from database]')
+  }
+
   if (tsResult.value) {
     ok('typescript', 'yes', '[tsconfig.json]')
   }
 
-  if (buildToolResult.value) {
-    const buildToolNote = buildToolResult.source === 'config-file'
-      ? `[config-file]`
-      : '[package.json]'
-    if (buildToolResult.source === 'config-file') {
-      ok('buildTool', buildToolResult.value, buildToolNote)
-    } else {
-      info('buildTool', buildToolResult.value, buildToolNote)
-    }
+  if (buildToolResult.value && buildToolResult.source) {
+    printDetected('buildTool', buildToolResult.value, buildToolResult.source)
   }
 
-  if (testFrameworkResult.value) {
-    const testNote = testFrameworkResult.source === 'config-file'
-      ? `[config-file]`
-      : '[package.json]'
-    if (testFrameworkResult.source === 'config-file') {
-      ok('testFramework', testFrameworkResult.value, testNote)
-    } else {
-      info('testFramework', testFrameworkResult.value, testNote)
-    }
+  if (testFrameworkResult.value && testFrameworkResult.source) {
+    printDetected('testFramework', testFrameworkResult.value, testFrameworkResult.source)
   }
 
-  if (databaseResult.value) {
-    const dbNote = databaseResult.source === 'config-file'
-      ? `[config-file]`
-      : '[package.json]'
-    if (databaseResult.source === 'config-file') {
-      ok('database', databaseResult.value, dbNote)
-    } else {
-      info('database', databaseResult.value, dbNote)
-    }
+  if (databaseResult.value && databaseResult.source) {
+    printDetected('database', databaseResult.value, databaseResult.source)
   }
 
   if (await fileExists(configPath)) {
