@@ -41,7 +41,7 @@ async function readPresentEnvKeys(cwd: string): Promise<Set<string>> {
 
 async function appendToEnv(cwd: string, entries: [string, string][]): Promise<void> {
   const envPath = join(cwd, '.env')
-  const lines = entries.map(([k, v]) => `${k}=${v}`).join('\n')
+  const lines = entries.map(([k, v]) => `${k}=${v.replace(/[\r\n]+/g, '')}`).join('\n')
   try {
     const existing = await readFile(envPath, 'utf8')
     await writeFile(envPath, existing.trimEnd() + '\n' + lines + '\n', 'utf8')

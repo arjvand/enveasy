@@ -29,7 +29,11 @@ async function makeTmpDir(fixture: string): Promise<string> {
 
 describe('runUp', () => {
   afterEach(() => {
-    vi.clearAllMocks()
+    // Restore only spyOn'd spies, not module-level vi.mock() functions
+    vi.restoreAllMocks()
+    // Re-initialize module mocks that may have been restored
+    vi.mocked(spawnCommand).mockResolvedValue(undefined)
+    vi.mocked(promptValue).mockResolvedValue('test-value')
   })
 
   it('exits 1 with actionable message when enveasy.json is missing', async () => {
